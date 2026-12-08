@@ -162,57 +162,65 @@ const IconUpload = (p) => <Icon {...p}><path d="M12 21V9M7 13l5-5 5 5" /><path d
 /* Workout plan                                                        */
 /* ------------------------------------------------------------------ */
 
+// v3, 07.12.2026: 4 x 45 min. Main muscles twice a week, chest/arms/core/calves once.
+// Stretching moved home (Netflix time), so the cooldown lists are a reminder, not gym time.
+const HOME_STRETCH_LOWER = ["Not in the gym - do it at home tonight, 10-15 min", "Hip flexor stretch, 45s x2/side", "Hamstring / front-split stretch, 45s x2/side", "Glute stretch, 45s x2/side"];
+const HOME_STRETCH_UPPER = ["Not in the gym - do it at home tonight, 10-15 min", "Chest & lat stretch, 45s/side", "Hip flexor stretch, 45s x2/side", "Middle-split / frog stretch, 45s x2"];
 const WORKOUT_PLAN = [
-  { id: "day1", shortName: "Day 1: Lower A (Hinge & Glute)", name: "Lower A", focus: "Glutes, Hamstrings, Calves",
-    warmup: ["5 min easy bike — finish around 120 bpm", "Leg swings x10 each way", "Glute bridges x15", "Hip circles x10 each way", "Ramp the hip thrust: 2 build-up sets, then work"],
-    cooldown: ["Hip flexor stretch, 45s x2/side", "Hamstring stretch, 45s x2/side", "Glute stretch, 45s x2/side", "Calf stretch, 30s/side"],
+  { id: "day1", shortName: "Day 1: Lower A (Glute & Hinge)", name: "Lower A", focus: "Glutes, Hamstrings · 12 sets · ~45 min",
+    warmup: ["3 min easy bike", "Glute bridges x15", "Ramp the hip thrust: 2 light sets, then work"],
+    cooldown: HOME_STRETCH_LOWER,
     exercises: [
-      { name: "Hip Thrust", muscle: "Glutes", targetSets: 4, targetReps: "8-10", rest: "2:00", note: "Shins vertical at the top. Ribs down — do not hyperextend." },
-      { name: "Romanian Deadlift", muscle: "Hamstrings", targetSets: 3, targetReps: "8-10", rest: "2:00", note: "Use straps — grip, not hamstrings, is what ends your sets. Hinge, not squat; bar stays close to the legs." },
-      { name: "Bulgarian Split Squat", muscle: "Glutes", targetSets: 3, targetReps: "10/leg", rest: "1:30", note: "Long stride = more glute. Grip-capped at 10kg DBs — use straps, or hold one heavier DB goblet-style." },
-      { name: "Seated Leg Curl", muscle: "Hamstrings", targetSets: 3, targetReps: "12", rest: "1:30", note: "Seated beats lying — hips flexed puts the hamstrings at a longer length. Sit upright, do not lean back." },
-      { name: "Cable Hip Abduction", muscle: "Glutes", targetSets: 4, targetReps: "15", rest: "0:60", note: "Glute medius — upper-hip width. Superset with the calf raise." },
-      { name: "Standing Calf Raise", muscle: "Calves", targetSets: 2, targetReps: "15", rest: "0:60", note: "Knee straight — gastrocnemius." },
+      { name: "Hip Thrust", muscle: "Glutes", targetSets: 3, targetReps: "8-10", rest: "2:00", note: "Shins vertical at the top. Ribs down, pause 1s and squeeze." },
+      { name: "Romanian Deadlift", muscle: "Hamstrings", targetSets: 3, targetReps: "8-10", rest: "2:00", note: "Use straps - grip, not hamstrings, ends your sets. Bar close to the legs." },
+      { name: "Bulgarian Split Squat", muscle: "Glutes", targetSets: 2, targetReps: "10/leg", rest: "1:30", note: "Long stride = more glute. Straps, or one heavier DB goblet-style." },
+      { name: "Seated Leg Curl", muscle: "Hamstrings", targetSets: 2, targetReps: "12", rest: "0:60", note: "Superset with abduction: alternate, 60s rest after each pair." },
+      { name: "Cable Hip Abduction", muscle: "Glutes", targetSets: 2, targetReps: "15", rest: "0:60", note: "Glute medius - upper-hip width." },
     ] },
-  { id: "day2", shortName: "Day 2: Upper A (Push + Core)", name: "Upper A", focus: "Chest, Shoulders, Lats, Core",
-    warmup: ["5 min row or bike", "Arm circles x20 each way", "Band pull-aparts x15", "Shoulder dislocates x10"],
-    cooldown: ["Chest stretch, 45s/side", "Lat stretch, 45s/side", "Triceps & biceps stretch, 45s/side", "Child's pose, 45s"],
+  { id: "day2", shortName: "Day 2: Upper A (Back & Chest)", name: "Upper A", focus: "Back, Chest, Shoulders, Arms · 14 sets · ~45 min",
+    warmup: ["3 min row or bike", "Band pull-aparts x15", "Ramp the pulldown: 2 light sets, then work"],
+    cooldown: HOME_STRETCH_UPPER,
     exercises: [
-      { name: "Barbell Bench Press", muscle: "Chest", targetSets: 3, targetReps: "6-8", rest: "2:00", note: "Flat — sternal (mid/lower) chest." },
       { name: "Lat Pulldown", muscle: "Back", targetSets: 3, targetReps: "8-10", rest: "2:00" },
-      { name: "Seated DB Shoulder Press", muscle: "Shoulders", targetSets: 3, targetReps: "8-10", rest: "1:30" },
-      { name: "Lateral Raise", muscle: "Shoulders", targetSets: 2, targetReps: "15", rest: "0:60", note: "Medial delt — shoulder width. Superset with face pull." },
-      { name: "Face Pull", muscle: "Rear Delts", targetSets: 2, targetReps: "15", rest: "0:60" },
+      { name: "Barbell Bench Press", muscle: "Chest", targetSets: 3, targetReps: "6-8", rest: "2:00", note: "Chest's only session of the week." },
+      { name: "Seated Cable Row", muscle: "Back", targetSets: 2, targetReps: "10-12", rest: "0:60", note: "Superset with the lateral raise." },
+      { name: "Lateral Raise", muscle: "Shoulders", targetSets: 2, targetReps: "12-15", rest: "0:60", note: "Side delts - shoulder width." },
       { name: "Triceps Rope Pushdown", muscle: "Triceps", targetSets: 2, targetReps: "12", rest: "0:60", note: "Superset with the curl." },
       { name: "DB Bicep Curl", muscle: "Biceps", targetSets: 2, targetReps: "12", rest: "0:60" },
-      { name: "Hanging Leg Raise", muscle: "Core", targetSets: 3, targetReps: "10-12", rest: "0:60", note: "Lower abs. Superset with the Pallof press." },
-      { name: "Pallof Press", muscle: "Core", targetSets: 2, targetReps: "12/side", rest: "0:60", note: "Anti-rotation — obliques. Resist the twist, do not create it." },
     ] },
-  { id: "day3", shortName: "Day 3: Lower B (Squat & Glute)", name: "Lower B", focus: "Quads, Glutes, Calves",
-    warmup: ["5 min easy bike — finish around 120 bpm", "Bodyweight squats x15", "Hip circles x10 each way", "Cat-cow x10", "Ramp the squat: 2 build-up sets, then work"],
-    cooldown: ["Quad stretch, 45s x2/side", "Hip flexor stretch, 45s x2/side", "Glute stretch, 45s x2/side", "Calf stretch, 30s/side"],
+  { id: "day3", shortName: "Day 3: Lower B (Squat & Glute)", name: "Lower B", focus: "Quads, Glutes · 12 sets · ~45 min",
+    warmup: ["3 min easy bike", "Bodyweight squats x15", "Ramp the squat: 2 light sets, then work"],
+    cooldown: HOME_STRETCH_LOWER,
     exercises: [
-      { name: "Back Squat", muscle: "Quads", targetSets: 4, targetReps: "6-8", rest: "2:00", note: "Set the rack safeties just below your bottom position - a failed rep then means sitting the bar down, not getting stuck. Thigh past parallel; depth matters more than load." },
-      { name: "Hip Thrust", muscle: "Glutes", targetSets: 3, targetReps: "10", rest: "2:00", note: "2nd weekly exposure — lighter than Day 1." },
-      { name: "Leg Press", muscle: "Quads", targetSets: 3, targetReps: "10-12", rest: "2:00", note: "Feet higher = more glute/hamstring." },
-      { name: "Back Extension", muscle: "Glutes", targetSets: 3, targetReps: "12", rest: "1:30", note: "Round the upper back slightly so glutes work, not lower back." },
-      { name: "Cable Kickback", muscle: "Glutes", targetSets: 3, targetReps: "12/leg", rest: "0:60", note: "Pelvis square, no arching the lower back. Load reads low with correct technique - that is right, not weaker. Superset with abduction." },
-      { name: "Cable Hip Abduction", muscle: "Glutes", targetSets: 3, targetReps: "15", rest: "0:60" },
-      { name: "Seated Calf Raise", muscle: "Calves", targetSets: 2, targetReps: "15", rest: "0:60", note: "No machine needed: sit on a bench, toes on a plate, padded DB resting on your knees. Bent knee = soleus, a different muscle from the standing version." },
+      { name: "Back Squat", muscle: "Quads", targetSets: 3, targetReps: "6-8", rest: "2:00", note: "Safeties just below your bottom position. Thigh past parallel." },
+      { name: "Hip Thrust", muscle: "Glutes", targetSets: 3, targetReps: "10-12", rest: "2:00", note: "2nd weekly exposure - lighter than Day 1." },
+      { name: "Leg Press", muscle: "Quads", targetSets: 2, targetReps: "10-12", rest: "1:30", note: "Feet high = more glute/hamstring." },
+      { name: "Back Extension", muscle: "Glutes", targetSets: 2, targetReps: "12", rest: "0:60", note: "Round the upper back slightly. Superset with the kickback." },
+      { name: "Cable Kickback", muscle: "Glutes", targetSets: 2, targetReps: "12/leg", rest: "0:60", note: "Pelvis square, no arching. Low load is correct technique." },
     ] },
-  { id: "day4", shortName: "Day 4: Upper B (Pull + Core)", name: "Upper B", focus: "Back, Chest, Shoulders, Core",
-    warmup: ["5 min row", "Arm circles x20 each way", "Band pull-aparts x15", "Scapular pull-ups or dead hangs x5"],
-    cooldown: ["Lat stretch, 45s/side", "Chest stretch, 45s/side", "Triceps & biceps stretch, 45s/side", "Child's pose, 45s"],
+  { id: "day4", shortName: "Day 4: Upper B (Back & Shoulders)", name: "Upper B", focus: "Back, Shoulders, Core · 14 sets · ~45 min",
+    warmup: ["3 min row", "Band pull-aparts x15", "Dead hang or scapular pull-ups x5"],
+    cooldown: HOME_STRETCH_UPPER,
     exercises: [
-      { name: "Barbell Row", muscle: "Back", targetSets: 3, targetReps: "8-10", rest: "2:00", note: "Use straps — grip caps this one too." },
-      { name: "Incline DB Press", muscle: "Chest", targetSets: 3, targetReps: "8-10", rest: "2:00", note: "Incline — upper chest, the half flat bench misses." },
-      { name: "Assisted Pull-Up", muscle: "Back", targetSets: 3, targetReps: "8-10", rest: "1:30", note: "Or close-grip pulldown." },
-      { name: "Lateral Raise", muscle: "Shoulders", targetSets: 3, targetReps: "12-15", rest: "0:60", note: "Shoulder width. Superset with face pull." },
-      { name: "Face Pull", muscle: "Rear Delts", targetSets: 2, targetReps: "15", rest: "0:60" },
-      { name: "Overhead DB Extension", muscle: "Triceps", targetSets: 2, targetReps: "12", rest: "0:60", note: "Long head — the only head pushdowns miss. Superset with the curl." },
-      { name: "Hammer Curl", muscle: "Biceps", targetSets: 2, targetReps: "12", rest: "0:60", note: "Neutral grip — brachialis." },
-      { name: "Cable Crunch", muscle: "Core", targetSets: 3, targetReps: "12", rest: "0:60", note: "Upper abs. Superset with the side plank." },
-      { name: "Side Plank", muscle: "Core", targetSets: 2, targetReps: "30s/side", rest: "0:60", note: "Lateral flexion — obliques and QL." },
+      { name: "Assisted Pull-Up", muscle: "Back", targetSets: 3, targetReps: "8-10", rest: "2:00", note: "Or close-grip pulldown." },
+      { name: "Seated DB Shoulder Press", muscle: "Shoulders", targetSets: 3, targetReps: "8-10", rest: "2:00" },
+      { name: "Barbell Row", muscle: "Back", targetSets: 2, targetReps: "10", rest: "0:60", note: "Straps. Superset with the lateral raise." },
+      { name: "Lateral Raise", muscle: "Shoulders", targetSets: 2, targetReps: "12-15", rest: "0:60" },
+      { name: "Cable Crunch", muscle: "Core", targetSets: 2, targetReps: "12", rest: "0:60", note: "Superset with the Pallof press." },
+      { name: "Pallof Press", muscle: "Core", targetSets: 2, targetReps: "12/side", rest: "0:60", note: "Anti-rotation - resist the twist." },
+    ] },
+  { id: "day5", optional: true, shortName: "Optional: Glutes & Extras", name: "Glutes & Extras", focus: "Only if there's time · supersets · 30-40 min",
+    warmup: ["3 min easy bike", "Glute bridges x15"],
+    cooldown: HOME_STRETCH_LOWER,
+    exercises: [
+      { name: "Cable Hip Abduction", muscle: "Glutes", targetSets: 3, targetReps: "15", rest: "0:60", note: "Superset A with the standing calf raise." },
+      { name: "Standing Calf Raise", muscle: "Calves", targetSets: 3, targetReps: "15", rest: "0:60", note: "Knee straight - gastrocnemius." },
+      { name: "Glute Bridge", muscle: "Glutes", targetSets: 3, targetReps: "12-15", rest: "0:60", note: "Superset B with the leg raise. Cable kickback works too." },
+      { name: "Hanging Leg Raise", muscle: "Core", targetSets: 3, targetReps: "10", rest: "0:60" },
+      { name: "Face Pull", muscle: "Rear Delts", targetSets: 2, targetReps: "15", rest: "0:60", note: "Superset C with the overhead extension." },
+      { name: "Overhead DB Extension", muscle: "Triceps", targetSets: 2, targetReps: "12", rest: "0:60", note: "Long head of the triceps." },
+      { name: "Hammer Curl", muscle: "Biceps", targetSets: 2, targetReps: "12", rest: "0:60", note: "Superset D with the seated calf raise." },
+      { name: "Seated Calf Raise", muscle: "Calves", targetSets: 2, targetReps: "15", rest: "0:60", note: "Bench, toes on a plate, DB on the knees. Bent knee = soleus." },
     ] },
 ];
 
@@ -254,6 +262,8 @@ const LEGACY_MUSCLE_MAP = {
   "Cable Kickback": "Glutes", "Lying Leg Curl": "Hamstrings",
   // Dropped 05.10.2026 - no such machine at the current gym. Logged on 02.09.2026.
   "Glute Kickback Machine": "Glutes",
+  // Dropped 07.12.2026 (v3, 45-min plan).
+  "Incline DB Press": "Chest", "Side Plank": "Core",
 };
 Object.entries(LEGACY_MUSCLE_MAP).forEach(([n, m]) => { if (!MUSCLE_MAP[n]) MUSCLE_MAP[n] = m; });
 
@@ -304,7 +314,10 @@ function avgRpe(session) {
   return vals.length ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10 : null;
 }
 function cardioSessions(history) {
-  return history.filter((s) => s.kind === "cardio");
+  return history.filter((s) => s.kind === "cardio" && s.cardioType !== "zone2");
+}
+function zone2Sessions(history) {
+  return history.filter((s) => s.kind === "cardio" && s.cardioType === "zone2");
 }
 function cardioPhaseFor(history) {
   const done = cardioSessions(history).length;
@@ -342,7 +355,17 @@ const CARDIO_DAY = {
   cooldown: ["5 min very easy spinning", "Quad stretch, 45s/side", "Hamstring stretch, 45s/side", "Calf stretch, 30s/side"],
 };
 
-const ALL_DAYS = [...WORKOUT_PLAN, CARDIO_DAY];
+const ZONE2_EXERCISE = "Zone 2 Cardio";
+const ZONE2_DAY = {
+  id: "zone2", kind: "cardio", cardioType: "zone2",
+  shortName: "Cardio: Zone 2 + Netflix",
+  name: "Zone 2 Cardio",
+  focus: "Incline walk or bike, 30-45 min, with an episode on",
+  warmup: ["Treadmill: ~3.0 mph, 8-12% incline (or an easy bike)", "Pace: you can still talk in full sentences", "About 120-140 bpm"],
+  cooldown: ["3 min slower walk", "Stretch at home tonight"],
+};
+
+const ALL_DAYS = [...WORKOUT_PLAN, CARDIO_DAY, ZONE2_DAY];
 function findDay(id) {
   return ALL_DAYS.find((d) => d.id === id);
 }
@@ -536,9 +559,10 @@ function buildWeeklySummary(history) {
 
   const lines = [];
   lines.push(`Weekly training summary (${formatShortDate(weekStart.toISOString())} – ${formatShortDate(new Date().toISOString())})`);
-  const strengthSessions = weekSessions.filter((s) => s.kind !== "cardio");
+  const strengthSessions = weekSessions.filter((s) => s.kind !== "cardio" && s.dayId !== "day5");
+  const optionalWeek = weekSessions.filter((s) => s.dayId === "day5");
   const cardioWeek = weekSessions.filter((s) => s.kind === "cardio");
-  lines.push(`Strength workouts this week: ${strengthSessions.length}/4  |  Cardio sessions: ${cardioWeek.length}  |  Current streak: ${computeStreak(history)} days  |  Total logged: ${history.filter((s) => !s.isSeed).length}`);
+  lines.push(`Strength workouts this week: ${strengthSessions.length}/4${optionalWeek.length ? ` (+${optionalWeek.length} optional)` : ""}  |  Cardio sessions: ${cardioWeek.length}  |  Current streak: ${computeStreak(history)} days  |  Total logged: ${history.filter((s) => !s.isSeed).length}`);
   lines.push("");
 
   if (weekSessions.length === 0) {
@@ -547,6 +571,12 @@ function buildWeeklySummary(history) {
     const muscleTotals = {};
     weekSessions.forEach((session) => {
       lines.push(`${session.name} — ${formatDate(session.date)} (${session.durationMin} min)`);
+      if (session.cardioType === "zone2") {
+        const st = session.exercises[0]?.sets[0] || {};
+        lines.push(`  - Zone 2, ${session.durationMin} min${st.bpm ? `, avg ${st.bpm} bpm` : ""}${st.rpe ? `, RPE ${st.rpe}` : ""}`);
+        lines.push("");
+        return;
+      }
       if (session.kind === "cardio") {
         lines.push(`  - ${session.phase || "intervals"}: ${session.rounds || 4} x ${session.workMin} min hard`);
         session.exercises.forEach((ex) =>
@@ -850,8 +880,20 @@ function Dashboard({ history, unit, setUnit, onStartDay, onImport, onReset, onCl
           </span>
         </button>
         <div className="text-[11px] mt-1.5 px-1" style={{ color: C.taupe }}>
-          Once a week is enough. Do it after lifting or on a rest day — never before.
+          Intervals are optional for chill weeks. Do cardio after lifting or on a rest day — never before.
         </div>
+        <button onClick={() => onStartDay("zone2")}
+          className="w-full flex items-center justify-between rounded-2xl px-4 py-3.5 text-left mt-2"
+          style={{ background: C.card, border: `1px solid ${C.line}` }}>
+          <div className="min-w-0">
+            <div className="font-semibold text-sm" style={{ color: C.plum }}>{ZONE2_DAY.shortName}</div>
+            <div className="text-xs mt-0.5" style={{ color: C.taupe }}>{ZONE2_DAY.focus}</div>
+            <div className="text-xs mt-1" style={{ color: muscleColor("Cardio") }}>1-2× a week · dance counts as cardio too</div>
+          </div>
+          <span className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: muscleColor("Cardio") + "22", color: muscleColor("Cardio") }}>
+            <IconChevronRight size={18} />
+          </span>
+        </button>
       </div>
 
       <div>
@@ -882,6 +924,33 @@ function Dashboard({ history, unit, setUnit, onStartDay, onImport, onReset, onCl
 /* ------------------------------------------------------------------ */
 /* Workout screen                                                       */
 /* ------------------------------------------------------------------ */
+
+function Zone2Card({ exercise, exIndex, onSetChange, onToggleComplete }) {
+  const set = exercise.sets[0];
+  return (
+    <div className="rounded-2xl p-4" style={{ background: C.card, border: `1px solid ${C.line}` }}>
+      <div className="font-semibold text-sm mb-1" style={{ color: C.plum }}>30-45 min, easy and steady</div>
+      <div className="text-xs mb-3" style={{ color: C.taupe }}>
+        The timer above counts the minutes. Log average heart rate if your Watch shows it, and how hard it felt (RPE 3-4 is right).
+      </div>
+      <div className="grid grid-cols-[1fr_1fr_32px] gap-2 text-[11px] uppercase tracking-wide mb-1.5 px-1" style={{ color: C.taupe }}>
+        <div>Avg bpm</div><div>RPE</div><div />
+      </div>
+      <div className="grid grid-cols-[1fr_1fr_32px] gap-2 items-center rounded-xl px-1 py-1.5" style={{ background: set.completed ? C.sageLight : "transparent" }}>
+        <input type="number" inputMode="numeric" value={set.bpm === "" ? "" : set.bpm}
+          onChange={(e) => onSetChange(exIndex, 0, "bpm", e.target.value)} placeholder="—"
+          className="w-full rounded-lg px-2 py-1.5 text-sm text-center outline-none" style={{ background: "#fff", border: `1px solid ${C.line}`, color: C.plum }} />
+        <input type="number" inputMode="decimal" value={set.rpe === "" ? "" : set.rpe}
+          onChange={(e) => onSetChange(exIndex, 0, "rpe", e.target.value)} placeholder="0"
+          className="w-full rounded-lg px-2 py-1.5 text-sm text-center outline-none" style={{ background: "#fff", border: `1px solid ${C.line}`, color: C.plum }} />
+        <button onClick={() => onToggleComplete(exIndex, 0)} className="w-8 h-8 rounded-full flex items-center justify-center mx-auto"
+          style={{ background: set.completed ? C.sage : C.roseLighter, color: set.completed ? "#fff" : C.rose }} aria-label="Mark session complete">
+          <IconCheck size={15} />
+        </button>
+      </div>
+    </div>
+  );
+}
 
 function CardioIntervalCard({ exercise, exIndex, history, phase, onSetChange, onToggleComplete }) {
   const prevSets = useMemo(() => getPreviousForExercise(history, exercise.name), [history, exercise.name]);
@@ -1084,7 +1153,9 @@ function WorkoutScreen({ activeWorkout, history, unit, setUnit, setActiveWorkout
 
       <div className="flex flex-col gap-3">
         {activeWorkout.exercises.map((ex, i) =>
-          isCardio ? (
+          isCardio && planDay.cardioType === "zone2" ? (
+            <Zone2Card key={i} exercise={ex} exIndex={i} onSetChange={onSetChange} onToggleComplete={onToggleComplete} />
+          ) : isCardio ? (
             <CardioIntervalCard key={i} exercise={ex} exIndex={i} history={history} phase={phase} onSetChange={onSetChange} onToggleComplete={onToggleComplete} />
           ) : (
             <ExerciseCard key={i} exercise={ex} exIndex={i} history={history} unit={unit} onSetChange={onSetChange} onWeightChange={onWeightChange} onToggleComplete={onToggleComplete} onAddSet={onAddSet} onRemoveExercise={onRemoveExercise} onStartRest={onStartRest} />
@@ -1114,7 +1185,7 @@ function WorkoutScreen({ activeWorkout, history, unit, setUnit, setActiveWorkout
         </div>
       )}
 
-      {planDay && <ChecklistSection title={isCardio ? "Cooldown (5-10 min)" : "Cooldown & Stretching (10-15 min)"} items={planDay.cooldown} />}
+      {planDay && <ChecklistSection title={isCardio ? "Cooldown (5-10 min)" : "Stretching - at home, not in the gym"} items={planDay.cooldown} />}
 
       <div className="flex gap-3 mt-1">
         <button onClick={onDiscard} className="flex-1 rounded-2xl py-3 text-sm font-semibold" style={{ background: "transparent", border: `1.5px solid ${C.taupeLight}`, color: C.taupe }}>Discard</button>
@@ -1157,11 +1228,15 @@ function HistoryScreen({ history }) {
             <div className="flex items-center justify-between mb-2">
               <div>
                 <div className="font-semibold text-sm" style={{ color: C.plum }}>{session.name}</div>
-                <div className="text-xs mt-0.5" style={{ color: C.taupe }}>{formatDate(session.date)} · {session.durationMin} min · {totalSets(session)} {session.kind === "cardio" ? "intervals" : "sets"}</div>
+                <div className="text-xs mt-0.5" style={{ color: C.taupe }}>{formatDate(session.date)} · {session.durationMin} min · {session.cardioType === "zone2" ? "Zone 2" : `${totalSets(session)} ${session.kind === "cardio" ? "intervals" : "sets"}`}</div>
               </div>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {session.kind === "cardio" ? (
+              {session.cardioType === "zone2" ? (
+                <Pill color={muscleColor("Cardio") + "1F"} textColor={muscleColor("Cardio")}>
+                  {session.durationMin} min easy{peakBpm(session) ? ` · avg ${peakBpm(session)} bpm` : ""}{avgRpe(session) ? ` · RPE ${avgRpe(session)}` : ""}
+                </Pill>
+              ) : session.kind === "cardio" ? (
                 <Pill color={muscleColor("Cardio") + "1F"} textColor={muscleColor("Cardio")}>
                   {session.rounds || 4} × {session.workMin} min · avg RPE {avgRpe(session) ?? "—"}{peakBpm(session) ? ` · peak ${peakBpm(session)} bpm` : ""}
                 </Pill>
@@ -1438,6 +1513,14 @@ function FitnessTracker() {
 
   const startDay = (dayId) => {
     const plan = findDay(dayId);
+    if (plan.cardioType === "zone2") {
+      setActiveWorkout({
+        id: uid(), dayId, kind: "cardio", cardioType: "zone2", name: plan.name, startedAt: new Date().toISOString(),
+        exercises: [{ name: ZONE2_EXERCISE, muscle: "Cardio", sets: [{ bpm: "", rpe: "", completed: false }] }],
+      });
+      setScreen("workout");
+      return;
+    }
     if (plan.kind === "cardio") {
       const phase = cardioPhaseFor(history);
       setActiveWorkout({
@@ -1480,7 +1563,8 @@ function FitnessTracker() {
     const session = {
       id: uid(), dayId: activeWorkout.dayId, name: plan.shortName.replace(/^Day \d: /, "").replace(/^Cardio: /, ""),
       date: activeWorkout.startedAt, durationMin: Math.max(1, Math.round(elapsedSeconds / 60)), exercises: cleanExercises,
-      ...(isCardio ? { kind: "cardio", phase: activeWorkout.phase?.label, workMin: activeWorkout.workMin, rounds: activeWorkout.rounds } : {}),
+      ...(isCardio && plan.cardioType === "zone2" ? { kind: "cardio", cardioType: "zone2" } :
+          isCardio ? { kind: "cardio", phase: activeWorkout.phase?.label, workMin: activeWorkout.workMin, rounds: activeWorkout.rounds } : {}),
     };
     setHistory((h) => [...h, session]);
     setActiveWorkout(null);

@@ -545,6 +545,143 @@ function parseImportedHistory(raw) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Paste session — turns the end-of-session summary from the gym-coach */
+/* Claude Project into logged sessions. Format, one block per session:  */
+/*   11.12.2026 Lower A (lb)                                            */
+/*   Hip Thrust: 80x10, 80x10, 80x9                                     */
+/*   Notes: anything                                                    */
+/* Several blocks can be pasted at once.                                */
+/* ------------------------------------------------------------------ */
+
+// Short names people (and voice transcripts) use for the plan's lifts.
+const EXERCISE_ALIASES = {
+  rdl: "Romanian Deadlift", romaniandeadlift: "Romanian Deadlift",
+  bss: "Bulgarian Split Squat", splitsquat: "Bulgarian Split Squat", bulgarian: "Bulgarian Split Squat",
+  hipthrusts: "Hip Thrust", legcurl: "Seated Leg Curl", hamstringcurl: "Seated Leg Curl",
+  abduction: "Cable Hip Abduction", hipabduction: "Cable Hip Abduction", abductor: "Cable Hip Abduction",
+  pulldown: "Lat Pulldown", latpulldown: "Lat Pulldown",
+  bench: "Barbell Bench Press", benchpress: "Barbell Bench Press",
+  cablerow: "Seated Cable Row", seatedrow: "Seated Cable Row",
+  lateralraise: "Lateral Raise", sideraise: "Lateral Raise", laterals: "Lateral Raise",
+  pushdown: "Triceps Rope Pushdown", tricepspushdown: "Triceps Rope Pushdown", triceppushdown: "Triceps Rope Pushdown", ropepushdown: "Triceps Rope Pushdown",
+  curl: "DB Bicep Curl", bicepcurl: "DB Bicep Curl", dbcurl: "DB Bicep Curl", bicepscurl: "DB Bicep Curl",
+  squat: "Back Squat", backsquat: "Back Squat", legpress: "Leg Press",
+  backextension: "Back Extension", hyperextension: "Back Extension",
+  kickback: "Cable Kickback", cablekickback: "Cable Kickback", glutekickback: "Cable Kickback",
+  pullup: "Assisted Pull-Up", assistedpullup: "Assisted Pull-Up", assistedpullups: "Assisted Pull-Up",
+  shoulderpress: "Seated DB Shoulder Press", dbshoulderpress: "Seated DB Shoulder Press",
+  barbellrow: "Barbell Row", crunch: "Cable Crunch", cablecrunch: "Cable Crunch", pallof: "Pallof Press",
+  calfraise: "Standing Calf Raise", bridge: "Glute Bridge", legraise: "Hanging Leg Raise",
+  facepull: "Face Pull", overheadextension: "Overhead DB Extension", hammercurl: "Hammer Curl",
+};
+const normName = (s) => s.toLowerCase().replace(/[^a-z]/g, "");
+function matchExerciseName(raw) {
+  const n = normName(raw);
+  if (!n) return null;
+  const known = Object.keys(MUSCLE_MAP);
+  const exact = known.find((k) => normName(k) === n || normName(k) + "s" === n || normName(k) === n + "s");
+  if (exact) return exact;
+  if (EXERCISE_ALIASES[n]) return EXERCISE_ALIASES[n];
+  if (n.endsWith("s") && EXERCISE_ALIASES[n.slice(0, -1)]) return EXERCISE_ALIASES[n.slice(0, -1)];
+  return null;
+}
+function matchPlanDay(label) {
+  const l = label.toLowerCase();
+  const byName = WORKOUT_PLAN.find((d) => l.includes(d.name.toLowerCase()));
+  if (byName) return byName;
+  const num = l.match(/\bday\s*(\d)\b/);
+  return num ? WORKOUT_PLAN.find((d) => d.id === `day${num[1]}`) || null : null;
+}
+function localDayKey(iso) {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+// Returns { sessions, warnings }. Never throws on bad lines: they become warnings,
+// so one mis-heard line doesn't lose the whole session.
+function parseSessionSummaries(text, defaultUnit, history) {
+  const warnings = [];
+  const sessions = [];
+  const headerRe = /^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})\s*(.*?)\s*(?:\(\s*(lbs?|kg)\s*\))?\s*$/i;
+  const setRe = /^(bw|bodyweight|\d+(?:[.,]\d+)?)\s*(lbs?|kg)?\s*[x×*]\s*(\d+)/i;
+  let cur = null;
+  const finish = () => {
+    if (!cur) return;
+    if (cur.exercises.length === 0) warnings.push(`${cur.label}: no sets found, skipped.`);
+    else sessions.push(cur);
+    cur = null;
+  };
+  text.split(/\r?\n/).forEach((rawLine) => {
+    const line = rawLine.replace(/^[\s>*\-•`]+|`+$/g, "").replace(/\*\*/g, "").trim();
+    if (!line || /^```/.test(rawLine.trim())) return;
+    const h = line.match(headerRe);
+    if (h) {
+      finish();
+      let [, d, m, y, label, unitTxt] = h;
+      y = y.length === 2 ? 2000 + Number(y) : Number(y);
+      const date = new Date(y, Number(m) - 1, Number(d), 12, 0);
+      if (isNaN(date) || date.getMonth() !== Number(m) - 1) { warnings.push(`Couldn't read the date in "${line}".`); return; }
+      const unit = unitTxt ? (unitTxt.toLowerCase().startsWith("lb") ? "lb" : "kg") : defaultUnit;
+      const day = matchPlanDay(label);
+      cur = {
+        label: line, unit, day, date,
+        session: {
+          id: uid(), dayId: day ? day.id : "imported", name: day ? day.shortName.replace(/^Day \d: /, "") : (label || "Workout"),
+          date: date.toISOString(), durationMin: null, source: "claude", exercises: [],
+        },
+        exercises: [],
+      };
+      return;
+    }
+    if (!cur) { warnings.push(`Ignored before any date line: "${line}"`); return; }
+    const kv = line.match(/^([^:]+):\s*(.*)$/);
+    if (!kv) { warnings.push(`Ignored: "${line}"`); return; }
+    const key = kv[1].trim(), value = kv[2].trim();
+    if (/^notes?$/i.test(key)) { if (value) cur.session.notes = value; return; }
+    if (/^(duration|time|length)$/i.test(key)) {
+      const mins = value.match(/(\d+)/);
+      if (mins) cur.session.durationMin = Number(mins[1]);
+      return;
+    }
+    const sets = [];
+    value.split(/[,;]/).forEach((chunk) => {
+      const sm = chunk.trim().match(setRe);
+      if (!sm) return;
+      const w = /^b/i.test(sm[1]) ? 0 : Number(sm[1].replace(",", "."));
+      const setUnit = sm[2] ? (sm[2].toLowerCase().startsWith("lb") ? "lb" : "kg") : cur.unit;
+      const set = { weight: unitToKg(w, setUnit), reps: Number(sm[3]), completed: true };
+      if (setUnit === "lb") set.unit = "lb";
+      sets.push(set);
+    });
+    if (sets.length === 0) { warnings.push(`Ignored (no sets like 75x10): "${line}"`); return; }
+    const name = matchExerciseName(key);
+    if (!name) warnings.push(`"${key}" isn't an exercise the app knows. Saved under that name, muscle "Other".`);
+    const exName = name || key;
+    const existing = cur.exercises.find((e) => e.name === exName);
+    if (existing) { existing.sets.push(...sets); return; }
+    const planEx = cur.day && cur.day.exercises.find((e) => e.name === exName);
+    cur.exercises.push({
+      name: exName, muscle: MUSCLE_MAP[exName] || "Other",
+      ...(planEx ? { targetSets: planEx.targetSets, targetReps: planEx.targetReps, rest: planEx.rest } : {}),
+      sets,
+    });
+  });
+  finish();
+
+  // Pasting the same summary twice is the likely mistake, so a session that
+  // matches one already logged (same day of the week plan, same date) is skipped.
+  const seen = new Set(history.map((s) => `${s.dayId}|${localDayKey(s.date)}`));
+  const out = [];
+  sessions.forEach((c) => {
+    const key = `${c.session.dayId}|${localDayKey(c.session.date)}`;
+    if (seen.has(key)) { warnings.push(`${c.session.name} on ${formatDate(c.session.date)} is already in your log, skipped.`); return; }
+    seen.add(key);
+    out.push({ ...c.session, exercises: c.exercises });
+  });
+  return { sessions: out, warnings };
+}
+
+/* ------------------------------------------------------------------ */
 /* Weekly summary — a compact, coach-ready recap you can paste to      */
 /* Claude in a chat and ask for advice, since the app has no live      */
 /* connection to any conversation.                                     */
@@ -570,7 +707,7 @@ function buildWeeklySummary(history) {
   } else {
     const muscleTotals = {};
     weekSessions.forEach((session) => {
-      lines.push(`${session.name} — ${formatDate(session.date)} (${session.durationMin} min)`);
+      lines.push(`${session.name} — ${formatDate(session.date)}${session.durationMin ? ` (${session.durationMin} min)` : ""}`);
       if (session.cardioType === "zone2") {
         const st = session.exercises[0]?.sets[0] || {};
         lines.push(`  - Zone 2, ${session.durationMin} min${st.bpm ? `, avg ${st.bpm} bpm` : ""}${st.rpe ? `, RPE ${st.rpe}` : ""}`);
@@ -638,6 +775,97 @@ function Pill({ children, color = C.roseLighter, textColor = C.roseDark }) {
     <span className="px-2.5 py-1 rounded-full text-xs font-medium inline-flex items-center gap-1" style={{ background: color, color: textColor }}>
       {children}
     </span>
+  );
+}
+
+function PasteSessionCard({ history, unit, onAdd }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [savedMsg, setSavedMsg] = useState("");
+  const result = useMemo(() => (text.trim() ? parseSessionSummaries(text, unit, history) : null), [text, unit, history]);
+
+  // One tap: read what was copied from the Claude chat. Safari shows a small
+  // "Paste" bubble the first time; if reading is refused the box is there to paste into.
+  const openAndPaste = async () => {
+    setSavedMsg("");
+    setOpen(true);
+    try {
+      const clip = navigator.clipboard && navigator.clipboard.readText ? await navigator.clipboard.readText() : "";
+      if (clip && clip.trim()) setText(clip);
+    } catch (e) { /* fall back to the text box */ }
+  };
+  const close = () => { setOpen(false); setText(""); };
+  const save = () => {
+    if (!result || result.sessions.length === 0) return;
+    onAdd(result.sessions);
+    setSavedMsg(`Saved ${result.sessions.length} session${result.sessions.length === 1 ? "" : "s"}.`);
+    close();
+  };
+
+  if (!open) {
+    return (
+      <div>
+        <button onClick={openAndPaste}
+          className="w-full flex items-center justify-between rounded-2xl px-4 py-3.5 text-left"
+          style={{ background: C.roseLighter, border: `1px solid ${C.line}` }}>
+          <div>
+            <div className="font-semibold text-sm" style={{ color: C.roseDark }}>Paste session from Claude</div>
+            <div className="text-xs mt-0.5" style={{ color: C.taupe }}>Copy the summary in the chat, then tap here</div>
+          </div>
+          <span className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: "#fff", color: C.rose }}>
+            <IconUpload size={18} />
+          </span>
+        </button>
+        {savedMsg && <div className="text-xs mt-1.5 font-medium" style={{ color: C.sageDark }}>{savedMsg}</div>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-2xl p-4" style={{ background: C.card, border: `1px solid ${C.line}` }}>
+      <div className="flex items-center justify-between mb-2">
+        <h2 className="text-sm font-semibold" style={{ color: C.plum }}>Paste session from Claude</h2>
+        <button onClick={close} aria-label="Close" style={{ color: C.taupe }}><IconX size={18} /></button>
+      </div>
+      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={5}
+        placeholder={"11.12.2026 Lower A (lb)\nHip Thrust: 80x10, 80x10, 80x9\nRomanian Deadlift: 75x10, 75x10, 75x10"}
+        className="w-full rounded-xl p-2.5 text-xs"
+        style={{ border: `1px solid ${C.taupeLight}`, background: C.bg, color: C.plum, fontFamily: "ui-monospace, Menlo, monospace" }} />
+
+      {result && result.sessions.map((s) => (
+        <div key={s.id} className="mt-3 rounded-xl p-3" style={{ background: C.bg }}>
+          <div className="font-semibold text-sm" style={{ color: C.plum }}>{s.name}</div>
+          <div className="text-xs mb-1.5" style={{ color: C.taupe }}>
+            {formatDate(s.date)}{s.durationMin ? ` · ${s.durationMin} min` : ""} · {totalSets(s)} sets
+          </div>
+          {s.exercises.map((ex) => (
+            <div key={ex.name} className="text-xs leading-relaxed" style={{ color: C.plum }}>
+              <span className="font-medium" style={{ color: muscleColor(ex.muscle) }}>{ex.name}</span>{" "}
+              {ex.sets.map((st) => `${fmtWeight(st.weight, unit)}×${st.reps}`).join(", ")}
+            </div>
+          ))}
+          {s.notes && <div className="text-xs mt-1.5 italic" style={{ color: C.taupe }}>{s.notes}</div>}
+        </div>
+      ))}
+      {result && result.warnings.length > 0 && (
+        <div className="mt-2 flex flex-col gap-1">
+          {result.warnings.map((w, i) => <div key={i} className="text-xs" style={{ color: C.roseDark }}>{w}</div>)}
+        </div>
+      )}
+      {result && result.sessions.length === 0 && result.warnings.length === 0 && (
+        <div className="text-xs mt-2" style={{ color: C.taupe }}>Nothing to save yet. The first line should be the date and day, e.g. "11.12.2026 Lower A (lb)".</div>
+      )}
+
+      <div className="grid grid-cols-2 gap-2 mt-3">
+        <button onClick={close} className="rounded-xl py-2.5 text-sm font-medium"
+          style={{ border: `1.5px solid ${C.taupeLight}`, color: C.taupe }}>Cancel</button>
+        <button onClick={save} disabled={!result || result.sessions.length === 0}
+          className="rounded-xl py-2.5 text-sm font-semibold"
+          style={{ background: result && result.sessions.length ? C.rose : C.taupeLight, color: "#fff" }}>
+          {result && result.sessions.length > 1 ? `Save ${result.sessions.length} sessions` : "Save"}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -810,7 +1038,7 @@ function SparklineChart({ points }) {
 /* Dashboard                                                            */
 /* ------------------------------------------------------------------ */
 
-function Dashboard({ history, unit, setUnit, onStartDay, onImport, onReset, onClearSample }) {
+function Dashboard({ history, unit, setUnit, onStartDay, onImport, onAddSessions, onReset, onClearSample }) {
   const streak = computeStreak(history);
   const thisWeek = computeThisWeekCount(history);
   const cardioWeek = computeCardioThisWeek(history);
@@ -843,6 +1071,8 @@ function Dashboard({ history, unit, setUnit, onStartDay, onImport, onReset, onCl
         <StatBox label="This week" value={`${thisWeek}/4`} icon={<IconTimer size={16} />} accent={C.sage} />
         <StatBox label="Total" value={history.length} icon={<IconDumbbell size={16} />} accent={C.rose} />
       </div>
+
+      <PasteSessionCard history={history} unit={unit} onAdd={onAddSessions} />
 
       <div>
         <h2 className="text-sm font-semibold mb-2" style={{ color: C.plum }}>Start a workout</h2>
@@ -1228,7 +1458,7 @@ function HistoryScreen({ history }) {
             <div className="flex items-center justify-between mb-2">
               <div>
                 <div className="font-semibold text-sm" style={{ color: C.plum }}>{session.name}</div>
-                <div className="text-xs mt-0.5" style={{ color: C.taupe }}>{formatDate(session.date)} · {session.durationMin} min · {session.cardioType === "zone2" ? "Zone 2" : `${totalSets(session)} ${session.kind === "cardio" ? "intervals" : "sets"}`}</div>
+                <div className="text-xs mt-0.5" style={{ color: C.taupe }}>{formatDate(session.date)}{session.durationMin ? ` · ${session.durationMin} min` : ""} · {session.cardioType === "zone2" ? "Zone 2" : `${totalSets(session)} ${session.kind === "cardio" ? "intervals" : "sets"}`}</div>
               </div>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -1591,6 +1821,11 @@ function FitnessTracker() {
     setHistory(list);
   };
 
+  // Sessions pasted from the Claude gym-coach chat. Added, never replacing.
+  const addSessions = (sessions) => {
+    setHistory((h) => [...h, ...sessions]);
+  };
+
   // Drops only the seeded sessions, so someone who has already logged a real
   // workout of their own keeps it.
   const clearSampleData = () => {
@@ -1608,6 +1843,7 @@ function FitnessTracker() {
             setUnit={setUnit}
             onStartDay={startDay}
             onImport={importHistory}
+            onAddSessions={addSessions}
             onReset={clearAllData}
             onClearSample={clearSampleData}
           />
